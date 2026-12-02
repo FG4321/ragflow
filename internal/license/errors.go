@@ -14,10 +14,8 @@
 //  limitations under the License.
 //
 
-//go:build !ee
+package license
 
-package cli
+import "errors"
 
-import "context"
-
-func (c *CLI) prepareLocalParseContext(ctx context.Context) context.Context { return ctx }
+var ErrFeatureDisabled = errors.New("feature is not enabled by the license")
