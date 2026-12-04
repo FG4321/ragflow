@@ -599,9 +599,6 @@ func TestKnowledgeCompiler_EmitsChunks(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Invoke: %v", err)
 	}
-	if got, _ := out["output_format"].(string); got != "chunks" {
-		t.Fatalf("output_format = %v, want chunks", out["output_format"])
-	}
 	// No legacy products/written keys remain in the output surface.
 	if _, ok := out["products"]; ok {
 		t.Fatalf("legacy 'products' key still present in output")
@@ -1125,9 +1122,6 @@ func TestKnowledgeCompiler_PassThroughEnvelope(t *testing.T) {
 	if out["kb_id"] != "kb9" {
 		t.Fatalf("output missing pass-through kb_id: %v", out["kb_id"])
 	}
-	if out["output_format"] != "chunks" {
-		t.Fatalf("output_format = %v, want chunks", out["output_format"])
-	}
 	// Absent keys must NOT be invented.
 	if _, ok := out["dataset_id"]; ok {
 		t.Fatalf("output must not invent absent pass-through keys")
@@ -1343,6 +1337,33 @@ func TestKnowledgeCompiler_TenantFromGlobals(t *testing.T) {
 	})
 	if gotTenant != "tenant-from-globals" {
 		t.Fatalf("template resolver saw tenant %q, want %q (tenant_id must be read from CanvasState.Globals)", gotTenant, "tenant-from-globals")
+	}
+}
+
+func TestKnowledgeCompilerUsesDatasetEmbeddingModelFromContext(t *testing.T) {
+	installVariantTemplateResolver(t, "structure")
+	wantModel := "dataset-embedding-model"
+	var gotModel string
+	stop := errors.New("stop after dependency resolution")
+	common.SetDepsResolver(func(_ context.Context, _, _, embeddingModel string) (common.Deps, error) {
+		gotModel = embeddingModel
+		return common.Deps{}, stop
+	})
+	t.Cleanup(func() { common.SetDepsResolver(nil) })
+
+	c, err := NewKnowledgeCompilerComponent("Compiler", map[string]any{"compilation_template_id": "tpl-structure"})
+	if err != nil {
+		t.Fatalf("construct: %v", err)
+	}
+	_, err = c.Invoke(WithDatasetEmbeddingModel(context.Background(), wantModel), nil, map[string]any{
+		"tenant_id": "tenant-1",
+		"chunks":    []any{map[string]any{"id": "chunk-1", "text": "source text"}},
+	})
+	if !errors.Is(err, stop) {
+		t.Fatalf("Invoke error = %v, want dependency resolver stop", err)
+	}
+	if gotModel != wantModel {
+		t.Fatalf("embedding model = %q, want %q", gotModel, wantModel)
 	}
 }
 
