@@ -1408,6 +1408,9 @@ func (s *ChunkService) UpdateChunk(ctx context.Context, req *service.UpdateChunk
 	if err := service.CheckDocumentWrite(ctx, req.DocumentID, req.DatasetID, permission.OperationUpdate, permission.OperationUpdate); err != nil {
 		return err
 	}
+	if err := service.CheckDatasetReembedding(ctx, dao.DB, req.DatasetID); err != nil {
+		return err
+	}
 	kb, err := s.getKnowledgebaseByID(ctx, req.DatasetID)
 	if err != nil || kb == nil {
 		return fmt.Errorf("knowledge base not found")
@@ -1454,26 +1457,13 @@ func (s *ChunkService) UpdateChunk(ctx context.Context, req *service.UpdateChunk
 		d["content_with_weight"] = chunkStoredContent(existing)
 	}
 
-	// Important keywords - convert []string to []interface{} for transformChunkFields
+	// Blank terms are dropped here so a list that is blank-only counts as an
+	// explicit clear in deriveFieldsFromDSL.
 	if req.ImportantKwd != nil {
-		impKwd := make([]interface{}, len(req.ImportantKwd))
-		for i, v := range req.ImportantKwd {
-			impKwd[i] = v
-		}
-		d["important_kwd"] = impKwd
+		d["important_kwd"] = filterTrimmedStrings(req.ImportantKwd)
 	}
-
-	// Questions
 	if req.Questions != nil {
-		// Filter out empty questions and trim
-		filteredQuestions := []string{}
-		for _, q := range req.Questions {
-			q = strings.TrimSpace(q)
-			if q != "" {
-				filteredQuestions = append(filteredQuestions, q)
-			}
-		}
-		d["question_kwd"] = filteredQuestions
+		d["question_kwd"] = filterTrimmedStrings(req.Questions)
 	}
 
 	// Available
@@ -1686,6 +1676,9 @@ func (s *ChunkService) RemoveChunks(ctx context.Context, req *service.RemoveChun
 	}
 
 	if err = service.CheckDocumentWrite(ctx, req.DocID, doc.KbID, permission.OperationUpdate, permission.OperationUpdate); err != nil {
+		return 0, err
+	}
+	if err = service.CheckDatasetReembedding(ctx, dao.DB, doc.KbID); err != nil {
 		return 0, err
 	}
 	kb, err := s.getKnowledgebaseByID(ctx, doc.KbID)
@@ -2002,6 +1995,9 @@ func (s *ChunkService) AddChunk(ctx context.Context, req *service.AddChunkReques
 	if err := s.PrecheckAddChunk(ctx, req); err != nil {
 		return nil, err
 	}
+	if err := service.CheckDatasetReembedding(ctx, dao.DB, req.DatasetID); err != nil {
+		return nil, err
+	}
 	kb, err := s.getKnowledgebaseByID(ctx, req.DatasetID)
 	if err != nil || kb == nil {
 		return nil, addChunkError{code: common.CodeNotFound, message: "Resource not found"}
@@ -2034,10 +2030,7 @@ func (s *ChunkService) AddChunk(ctx context.Context, req *service.AddChunkReques
 	if doc.Name != nil {
 		docName = *doc.Name
 	}
-	importantKeywords := req.ImportantKeywords
-	if importantKeywords == nil {
-		importantKeywords = []string{}
-	}
+	importantKeywords := filterTrimmedStrings(req.ImportantKeywords)
 
 	// Append the manual chunk after the document's existing source chunks. The
 	// value stays inside the source range [0, common.ParentChunkOrderBase) so the
@@ -2048,8 +2041,8 @@ func (s *ChunkService) AddChunk(ctx context.Context, req *service.AddChunkReques
 	// Only engine-owned and identity fields are set here. Derived fields
 	// (tokens, keyword token columns, vector) come from the SAME post-chunker
 	// stage an edit uses, so a manually added chunk is indexed identically to a
-	// parsed one. Keep important_kwd/question_kwd: they are component inputs the
-	// Extractor/Tokenizer read, not engine-owned columns.
+	// parsed one. Keep important_kwd/question_kwd: the projection hands them to
+	// the Tokenizer, which exports them back with their token columns.
 	chunkData := map[string]interface{}{
 		"id":                   chunkID,
 		"content_with_weight":  req.Content,

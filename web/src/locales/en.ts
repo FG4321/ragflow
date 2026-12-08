@@ -3088,6 +3088,11 @@ Best for: Documents with flowing, contextually connected content — such as boo
         'DeepDoc runs locally and performs OCR, layout analysis, and table structure recognition. An external OCR model uses an added PaddleOCR model and returns text only. Turning OCR off keeps this choice but skips OCR; SVG text is read directly.',
       imageOcrDeepDoc: 'DeepDoc',
       imageOcrDeepDocDescription: 'OCR + layout analysis + table structure',
+      deepdocInstance: 'Inference instance',
+      deepdocInstanceTip:
+        'Choose which DeepDoc inference backend parses this file. Use the startup default, the built-in local backend, or a configured instance.',
+      builtInInstance: 'Built In Instance',
+      localInProcess: 'Local in-process',
       imageOcrExternal: 'External OCR model',
       imageOcrExternalDescription: 'Text only; no table structure',
       imageOcrModelPlaceholder: 'Select an OCR model',
@@ -4189,6 +4194,12 @@ This process aggregates variables from multiple branches into a single variable 
       addRegularExpressions: 'Add regular expressions',
       regularExpressions: 'Regular Expressions',
       overlappedPercent: 'Overlapped percent (%)',
+      tableRowsPerChunk: 'Rows per chunk',
+      tableRowsPerChunkUnit: 'rows',
+      tableRowsPerChunkRangeMessage:
+        'Enter an integer between {{min}} and {{max}}',
+      tableRowsPerChunkTip:
+        'Number of non-empty data rows grouped into each chunk. Every chunk retains the full table header.',
       searchMethod: 'Search method',
       searchMethodTip: `Defines how the content can be searched — by full-text, embedding, or both.
 The Indexer will store the content in the corresponding data structures for the selected methods.`,
