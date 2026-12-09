@@ -536,6 +536,7 @@ Example: A 1 KB message with 1024-dim embedding uses ~9 KB. The 5 MB default lim
         metadata: 'Metadata',
         values: 'Values',
         value: 'Value',
+        valueRequired: 'Metadata values cannot be empty',
         action: 'Action',
         field: 'Field',
         type: 'Type',
@@ -1591,7 +1592,7 @@ This auto-tagging feature enhances retrieval by adding another layer of domain-s
       dataSourceFieldR2AccessKeyId: 'R2 Access Key ID',
       dataSourceFieldR2SecretAccessKey: 'R2 Secret Access Key',
       dataSourceFieldNotionIntegrationToken: 'Notion Integration Token',
-      dataSourceFieldRootPageId: 'Root Page Id',
+      dataSourceFieldRootPageId: 'Root Page ID',
       dataSourceFieldDiscordBotToken: 'Discord Bot Token',
       dataSourceFieldServerIds: 'Server IDs',
       dataSourceFieldChannels: 'Channels',
@@ -2217,7 +2218,7 @@ Example: Virtual Hosted Style`,
       restApiTestSuccess: 'REST API connector validated successfully.',
       restApiTestFailed:
         'REST API connector validation failed. Please check your configuration and logs.',
-      dataSourceTestConnection: 'Test connection',
+      dataSourceTestConnection: 'Verify',
       dataSourceTestSuccess: 'Data source connection validated successfully.',
       dataSourceTestFailed:
         'Data source connection validation failed. Please check your configuration and logs.',
@@ -4750,6 +4751,10 @@ Important structured information may include: names, dates, locations, events, k
       deleteSelectedConfirm:
         'Are you sure you want to delete {{count}} session(s)?',
       batchDeleteSessions: 'Delete Sessions',
+      beginParametersRequired:
+        'This agent needs {{count}} parameters before it can run.',
+      fillBeginParameters: 'Fill in',
+      beginParameters: 'Parameters',
     },
   },
 };
