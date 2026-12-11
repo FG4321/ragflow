@@ -22,11 +22,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"path/filepath"
 	"reflect"
 	"slices"
@@ -38,7 +36,6 @@ import (
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
 
 	"ragflow/internal/common"
 	"ragflow/internal/dao"
@@ -51,6 +48,7 @@ import (
 	"ragflow/internal/service/file"
 	"ragflow/internal/storage"
 	syncerconnector "ragflow/internal/syncer/connector"
+	"ragflow/internal/testutil"
 	"ragflow/internal/utility"
 )
 
@@ -544,30 +542,12 @@ func setupConcurrentServiceTestDB(t *testing.T) *gorm.DB {
 	return setupServiceTestDBWithDSN(t, dsn)
 }
 
-type testDBLogger struct {
-	logger.Interface
-}
-
-func (l testDBLogger) LogMode(level logger.LogLevel) logger.Interface {
-	return testDBLogger{l.Interface.LogMode(level)}
-}
-
-func (l testDBLogger) Trace(ctx context.Context, _ time.Time, _ func() (string, int64), err error) {
-	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
-		l.Error(ctx, "%v", err)
-	}
-}
-
-func newTestDBLogger() logger.Interface {
-	return testDBLogger{logger.New(log.New(os.Stdout, "", log.LstdFlags), logger.Config{LogLevel: logger.Error})}
-}
-
 func setupServiceTestDBWithDSN(t *testing.T, dsn string) *gorm.DB {
 	t.Helper()
 
 	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{
 		TranslateError: true,
-		Logger:         newTestDBLogger(),
+		Logger:         testutil.NewDBLogger(),
 	})
 	if err != nil {
 		t.Fatalf("failed to open sqlite: %v", err)
@@ -1476,7 +1456,7 @@ func TestUploadLocalDocuments_MirrorsPythonCoreFields(t *testing.T) {
 	fh := makeTestFileHeader(t, "file", "deck.pptx", []byte("abc"))
 	got, errs := svc.UploadLocalDocuments(ctx, kb, []*multipart.FileHeader{fh}, "nested/path", map[string]interface{}{
 		"table_column_mode": "assist",
-	})
+	}, "")
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errs: %v", errs)
 	}
@@ -1543,7 +1523,7 @@ func TestUploadLocalDocumentsKeepsValidFilesWhenOneIsRejected(t *testing.T) {
 		makeTestFileHeader(t, "file", "same.txt", []byte("second content is longer")),
 		makeTestFileHeader(t, "file", "bad.exe", []byte("not executable")),
 	}
-	got, errs := svc.UploadLocalDocuments(ctx, kb, files, "", nil)
+	got, errs := svc.UploadLocalDocuments(ctx, kb, files, "", nil, "")
 	if len(got) != 2 {
 		t.Fatalf("accepted=%d want=2 (the rejected file must not drop the batch)", len(got))
 	}
@@ -1592,7 +1572,7 @@ func TestUploadLocalDocumentsKeepsStorageKeyWithinByteLimit(t *testing.T) {
 	svc := testDocumentService(t)
 	filename := strings.Repeat("界", 100) + ".pdf"
 	fh := makeTestFileHeader(t, "file", filename, []byte("%PDF-1.7"))
-	got, errs := svc.UploadLocalDocuments(ctx, kb, []*multipart.FileHeader{fh}, "", nil)
+	got, errs := svc.UploadLocalDocuments(ctx, kb, []*multipart.FileHeader{fh}, "", nil, "")
 	if len(errs) != 0 {
 		t.Fatalf("unexpected errs: %v", errs)
 	}
