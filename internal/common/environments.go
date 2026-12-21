@@ -634,12 +634,13 @@ const (
 // EnvLLMHTTPResponseHeaderTimeout bounds how long an outbound provider call may
 // wait for response headers. An endpoint that accepts the connection and then
 // never answers otherwise blocks each retry attempt for the full client default
-// (20m on both shared clients), so retries consume wall time instead of
-// retrying. One override covers both shared clients because a hung endpoint is
-// indistinguishable to the caller; each client keeps its own default while the
-// override is unset.
-// The value is a Go duration ("45s", "5m"), read once when a client is first
-// built. Unset, malformed, or non-positive keeps the client default.
+// (20m), so retries consume wall time instead of retrying. It applies to the
+// shared provider clients: the SSRF client, the scheme-safe client, and the MWS
+// transport. Clients that set one overall timeout instead, such as the
+// MonkeyOCRv2 document-parser request, keep that timeout and do not read this
+// value.
+// The value is a Go duration ("45s", "5m"), read when a client is built.
+// Unset, malformed, or non-positive keeps the client default.
 const EnvLLMHTTPResponseHeaderTimeout = "LLM_HTTP_RESPONSE_HEADER_TIMEOUT"
 
 // DeepDocModelFiles is the single source of truth for the weights the
@@ -757,6 +758,11 @@ func packagedDeepDocModelDirs() []string {
 //   - the onnxruntime== / onnxruntime-gpu== pins in pyproject.toml (Python side)
 //   - the onnxruntime_go binding minor in go.mod.
 const DeepDocORTVersion = "1.29.0"
+
+// EnvDeepDocEEModelDir is the sole source of the standalone DeepDoc server's
+// weight directory. It is intentionally edition-scoped (no RAGFLOW prefix) so
+// the standalone deployment is configured independently of the shared config.
+const EnvDeepDocEEModelDir = "DEEPDOC_EE_MODEL_DIR"
 
 // Adaptive-K tunables for the DeepDoc inference gate. Kept here so every
 // layer shares one definition of each key rather than duplicating env names.
